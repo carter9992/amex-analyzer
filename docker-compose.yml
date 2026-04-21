@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: amex-analyzer-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: amex
+      POSTGRES_PASSWORD: amex
+      POSTGRES_DB: amex_analyzer
+    ports:
+      - "5432:5432"
+    volumes:
+      - amex-analyzer-pg:/var/lib/postgresql/data
+
+volumes:
+  amex-analyzer-pg:

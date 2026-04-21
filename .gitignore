@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+*.log
+.env
+.env.local
+.env.*.local
+.DS_Store
+/uploads/
+/prisma/*.db
+/prisma/migrations/**/migration_lock.toml.bak
+next-env.d.ts
+
+# Local-only sample files (real financial data). Never commit.
+/samples/private/
+/scripts/sim-check.ts

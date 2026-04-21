@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  files        UploadedFile[]
+  reports      AnalysisReport[]
+  valuation    ValuationProfile?
+}
+
+model UploadedFile {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName    String
+  mimeType    String
+  sizeBytes   Int
+  storagePath String
+  uploadedAt  DateTime        @default(now())
+  report      AnalysisReport?
+
+  @@index([userId])
+}
+
+model AnalysisReport {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId         String         @unique
+  file           UploadedFile   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  planId         String
+  rangeStart     DateTime
+  rangeEnd       DateTime
+  totalSpend     Decimal        @db.Decimal(12, 2)
+  totalCredits   Decimal        @db.Decimal(12, 2)
+  txCount        Int
+  estPoints      Int
+  assumptions    Json
+  createdAt      DateTime       @default(now())
+  transactions   Transaction[]
+  benefitMatches BenefitMatch[]
+
+  @@index([userId, createdAt])
+}
+
+model Transaction {
+  id                String         @id @default(cuid())
+  reportId          String
+  report            AnalysisReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  date              DateTime
+  description       String
+  statementAs       String?
+  merchantNorm      String
+  amount            Decimal        @db.Decimal(10, 2)
+  amexCategory      String?
+  reference         String?
+  rawExtended       String?
+  isCredit          Boolean        @default(false)
+  isLikelyDuplicate Boolean        @default(false)
+  detectedBenefitId String?
+  tags              String[]       @default([])
+  pointsEarned      Int            @default(0)
+  pointsMultiplier  Float          @default(1)
+
+  @@index([reportId, date])
+  @@index([reportId, merchantNorm])
+}
+
+model BenefitMatch {
+  id            String         @id @default(cuid())
+  reportId      String
+  report        AnalysisReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  benefitId     String
+  benefitName   String
+  cadence       String
+  periodKey     String
+  matchedTxIds  String[]       @default([])
+  matchedAmount Decimal        @db.Decimal(10, 2)
+  maxValue      Decimal        @db.Decimal(10, 2)
+  confidence    String
+  status        String         @default("auto")
+  notes         String?
+
+  @@unique([reportId, benefitId, periodKey])
+  @@index([reportId, benefitId])
+}
+
+model ValuationProfile {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cashOutCpp   Float  @default(0.006)
+  travelCpp    Float  @default(0.010)
+  transferCpp  Float  @default(0.015)
+  activePlanId String @default("us_consumer_platinum_2025")
+}
